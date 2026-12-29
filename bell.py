@@ -2,12 +2,27 @@ import M5
 import array
 import time
 import math
+import ble_uart
+from ble_uart import BLEUART
 
 
 M5.begin()
 M5.Speaker.end()
 M5.Mic.begin()
 time.sleep_ms(300)  # Let ES8311 analog bias and clocks settle once
+
+
+def handle_rx(msg):
+    print("Received from browser:", msg)
+    bx=record_pcm16(100, 8000)
+    scope(bx, len(bx)-1, 0, True, 1) 
+    mag = goertzel(bx,  N_samplesToInclude=len(bx)-1, N_startingFrom=1, targetFreqHz=614, sampRate=8000)
+    
+    print(mag)
+    uart.send(f"{mag:.2f}")
+    
+
+uart = BLEUART("StickS3-BLE",on_rx = handle_rx)
 
 def record_pcm16(time_ms, rate=8000):
     redDot(True)  # Indicate recording is in progress
